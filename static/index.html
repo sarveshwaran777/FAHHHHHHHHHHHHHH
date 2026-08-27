@@ -1,0 +1,1431 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FALCONZ — Next-Gen Aerospace Ground Station</title>
+    
+    <!-- Google Fonts: Inter & Space Mono -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Space+Mono:ital,wght@0,400;0,700;1,400;1,700&display=swap" rel="stylesheet">
+    
+    <!-- Leaflet CSS & JS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin=""/>
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+    
+    <!-- Custom Modern SaaS GCS Stylesheet -->
+    <link rel="stylesheet" href="/static/css/styles.css?v=18.1.0">
+</head>
+<body class="saas-body">
+
+    <!-- Top Navigation Bar -->
+    <header class="saas-navbar">
+        <!-- Left: Brand Section -->
+        <div class="navbar-brand-section">
+            <div id="btn-brand-home" class="brand-logo-wrap" title="FALCONZ Ground Control Station">
+                <div class="brand-logo-icon">
+                    <img src="/static/images/falconz_logo.jpg" alt="FALCONZ Logo" class="brand-logo-img">
+                </div>
+                <div class="brand-text-group">
+                    <div class="brand-title-row">
+                        <span class="brand-title">FALCON<span class="brand-accent">Z</span></span>
+                        <span class="brand-badge">PRO</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Center-Left: Primary Navigation Bar -->
+        <nav class="navbar-nav-menu" id="navbar-primary-nav">
+            <button id="nav-item-home" class="nav-tab-item active" title="System Overview">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+                <span>Home</span>
+            </button>
+            <button id="nav-item-drone" class="nav-tab-item" title="Live Telemetry & Flight Instruments">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 19 21 12 17 5 21 12 2"/></svg>
+                <span>Telemetry</span>
+            </button>
+            <button id="nav-item-cam" class="nav-tab-item" title="Camera Feed & Computer Vision">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+                <span>Camera</span>
+            </button>
+            <button id="nav-item-inspector" class="nav-tab-item" title="Telemetry Inspector & Historical Logs">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12V7H5a2 2 0 0 1 0-4h14v4"/><path d="M3 5v14a2 2 0 0 0 2 2h16v-5"/><path d="M18 12a2 2 0 0 0 0 4h4v-4Z"/></svg>
+                <span>Inspector</span>
+            </button>
+            <button id="nav-item-calibration" class="nav-tab-item" title="6-Axis Sensor & 3D Compass Calibration">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="m4.93 4.93 4.24 4.24"/><path d="m14.83 14.83 4.24 4.24"/></svg>
+                <span>Calibration</span>
+            </button>
+        </nav>
+
+        <!-- Center-Right: Flight Controller Connection Hub -->
+        <div class="navbar-connection-hub">
+            <div class="conn-control-capsule">
+                <div class="conn-input-item conn-port-item">
+                    <span class="conn-label">PORT</span>
+                    <select id="conn-input" class="conn-select" title="Select Telemetry Link Port">
+                        <option value="udp:127.0.0.1:14550" selected>udp:127.0.0.1:14550</option>
+                        <option value="" disabled>⚠️ No Ports Connected</option>
+                    </select>
+                </div>
+
+                <div class="conn-divider"></div>
+
+                <div class="conn-input-item conn-baud-item">
+                    <span class="conn-label">BAUD</span>
+                    <select id="baud-input" class="conn-select conn-select-baud" title="Baud Rate">
+                        <option value="57600" selected>57600</option>
+                        <option value="115200">115200</option>
+                        <option value="9600">9600</option>
+                        <option value="38400">38400</option>
+                        <option value="921600">921600</option>
+                    </select>
+                </div>
+
+                <button id="btn-header-connect" class="btn-conn-action btn-primary" title="Connect or Disconnect Telemetry">
+                    <svg id="header-conn-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 2v6M12 18v4M4.93 4.93l4.24 4.24M14.83 14.83l4.24 4.24M2 12h6M18 12h4M4.93 19.07l4.24-4.24M14.83 9.17l4.24-4.24"/></svg>
+                    <span id="header-conn-text">CONNECT</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- Right: Status Badges & Quick Tools -->
+        <div class="navbar-actions-group">
+            <button id="btn-rag-copilot-toggle" class="copilot-trigger-btn" title="Open FalconZ AI (Ctrl + K)">
+                <span class="copilot-icon">⚡</span>
+                <span class="copilot-text">FalconZ AI</span>
+            </button>
+
+            <div class="status-capsule">
+                <div id="status-badge" class="pill-badge pill-disconnected" title="MAVLink Telemetry Link Status">
+                    <span class="status-dot"></span>
+                    <span id="status-text">OFFLINE</span>
+                </div>
+                <div id="armed-badge" class="pill-badge pill-disarmed" title="Motor Safety State">DISARMED</div>
+                <div id="mode-badge" class="pill-badge pill-mode" title="Autopilot Flight Mode">STANDBY</div>
+            </div>
+
+            <!-- Modern Interactive Sliding Theme Toggle Switch -->
+            <div id="btn-theme-toggle" class="theme-toggle-switch" role="button" tabindex="0" title="Toggle Light / Dark Theme">
+                <span class="switch-icon switch-icon-sun">☀️</span>
+                <span class="switch-icon switch-icon-moon">🌙</span>
+                <div class="switch-slider">
+                    <span id="theme-toggle-icon">☀️</span>
+                </div>
+            </div>
+
+            <!-- Responsive Mobile Overflow Toggle -->
+            <div class="mobile-menu-wrapper">
+                <button id="btn-three-dots" class="mobile-menu-btn" title="Navigation Menu">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="1"/><circle cx="12" cy="5" r="1"/><circle cx="12" cy="19" r="1"/></svg>
+                </button>
+                <div id="nav-menu-dropdown" class="nav-menu-dropdown">
+                    <div class="dropdown-header">NAVIGATION</div>
+                    <button class="dropdown-item" onclick="if(window.switchToHomeView) window.switchToHomeView();">
+                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>
+                        <span>Home</span>
+                    </button>
+                    <button class="dropdown-item" onclick="document.getElementById('nav-item-drone').click();">
+                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 19 21 12 17 5 21 12 2"/></svg>
+                        <span>Telemetry</span>
+                    </button>
+                    <button class="dropdown-item" onclick="document.getElementById('nav-item-cam').click();">
+                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+                        <span>Camera</span>
+                    </button>
+                    <button class="dropdown-item" onclick="document.getElementById('nav-item-inspector').click();">
+                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12V7H5a2 2 0 0 1 0-4h14v4"/><path d="M3 5v14a2 2 0 0 0 2 2h16v-5"/><path d="M18 12a2 2 0 0 0 0 4h4v-4Z"/></svg>
+                        <span>Inspector</span>
+                    </button>
+                    <button class="dropdown-item" onclick="document.getElementById('nav-item-calibration').click();">
+                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="m4.93 4.93 4.24 4.24"/></svg>
+                        <span>Calibration</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Views Container -->
+    <main class="saas-main">
+
+        <!-- Page View 0: Home Landing Page with 3 Interactive Compact Module Cards & Interactive WebGL Orb -->
+        <div id="view-home" class="page-view active">
+            <div id="orb-container" class="orb-wrapper"></div>
+            
+            <div class="home-hero-container">
+                <div class="home-header">
+                    <h1 class="home-title">FALCONZ Control Center</h1>
+                    <p class="home-subtitle">Hover over the interactive WebGL Orb to unleash particle wave distortion effects, or select a module below to launch control feeds.</p>
+                </div>
+
+                <!-- Compact 3 Module Cards Layout -->
+                <div class="home-cards-grid">
+                    <!-- Card 1: Drone Details -->
+                    <div id="card-home-drone" class="home-card home-card-sm" title="Explore Drone Details View">
+                        <div class="home-card-header">
+                            <div class="home-card-icon icon-blue">
+                                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/></svg>
+                            </div>
+                            <span class="home-card-badge badge-blue">LIVE TELEMETRY</span>
+                        </div>
+                        <h2 class="home-card-title">Drone Details</h2>
+                        <p class="home-card-desc">PFD artificial horizon, GPS trajectory map, VFR speed HUD, battery health, and MAVLink console.</p>
+                        <div class="home-card-stats">
+                            <div class="home-stat-chip">PFD Horizon</div>
+                            <div class="home-stat-chip">GPS Trajectory</div>
+                        </div>
+                        <button id="btn-home-drone" class="btn btn-primary btn-sm btn-block">Explore Drone Details →</button>
+                    </div>
+
+                    <!-- Card 2: Camera View -->
+                    <div id="card-home-cam" class="home-card home-card-sm" title="Explore Camera View Page">
+                        <div class="home-card-header">
+                            <div class="home-card-icon icon-purple">
+                                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+                            </div>
+                            <span class="home-card-badge badge-purple">LIVE CAM 192.168.137.1:5000</span>
+                        </div>
+                        <h2 class="home-card-title">Camera View</h2>
+                        <p class="home-card-desc">Live HD video stream connected to http://192.168.137.1:5000/video with auto RTSP/HTTP transcoder and VLC player.</p>
+                        <div class="home-card-stats">
+                            <div class="home-stat-chip">192.168.137.1:5000</div>
+                            <div class="home-stat-chip">HTTP Video Stream</div>
+                        </div>
+                        <button id="btn-home-cam" class="btn btn-primary btn-sm btn-block">Explore Camera View →</button>
+                    </div>
+
+                    <!-- Card 3: Full Inspector -->
+                    <div id="card-home-inspector" class="home-card home-card-sm" title="Explore Full System Inspector">
+                        <div class="home-card-header">
+                            <div class="home-card-icon icon-emerald">
+                                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg>
+                            </div>
+                            <span class="home-card-badge badge-emerald">35 DIAGNOSTICS</span>
+                        </div>
+                        <h2 class="home-card-title">Full Inspector</h2>
+                        <p class="home-card-desc">Deep-dive system diagnostics monitoring 100+ MAVLink fields across 35 categories including EKF & IMU.</p>
+                        <div class="home-card-stats">
+                            <div class="home-stat-chip">100+ Fields</div>
+                            <div class="home-stat-chip">EKF & IMU</div>
+                        </div>
+                        <button id="btn-home-inspector" class="btn btn-primary btn-sm btn-block">Explore Full Inspector →</button>
+                    </div>
+
+                    <!-- Card 4: Calibration -->
+                    <div id="card-home-calibration" class="home-card home-card-sm" title="Launch Calibration Wizard">
+                        <div class="home-card-header">
+                            <div class="home-card-icon icon-amber">
+                                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 2v20M2 12h20"/><circle cx="12" cy="12" r="4"/></svg>
+                            </div>
+                            <span class="home-card-badge badge-amber">FRAME & SENSORS</span>
+                        </div>
+                        <h2 class="home-card-title">Calibration</h2>
+                        <p class="home-card-desc">Interactive APM board wizard for Frame Installation, 6-Axis Accelerometer Alignment, and 3D Compass Magnetometer Sphere Calibration.</p>
+                        <div class="home-card-stats">
+                            <div class="home-stat-chip">6-Pos Accel</div>
+                            <div class="home-stat-chip">3D Axis Sphere</div>
+                        </div>
+                        <button id="btn-home-calibration" class="btn btn-primary btn-sm btn-block">Launch Calibration Wizard →</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Page View 1: Drone Telemetry Dashboard ("Drone Details") -->
+        <div id="view-drone-dashboard" class="page-view">
+            
+            <!-- Left Sidebar Telemetry Cards Column -->
+            <div class="gcs-left-sidebar">
+                
+                <!-- Card 1: Primary Flight Display -->
+                <div class="card col-pfd">
+                    <div class="card-header">
+                        <div class="card-title-group">
+                            <svg class="card-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/></svg>
+                            <h3 class="card-title">Primary Flight Display</h3>
+                        </div>
+                        <button id="btn-pfd-more" class="card-action-btn" title="Open Full MAVLink Telemetry Inspector">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/></svg>
+                        </button>
+                    </div>
+                    
+                    <div class="pfd-container">
+                        <canvas id="attitude-canvas"></canvas>
+                        
+                        <!-- Mini Metric Statistic Cards -->
+                        <div class="pfd-metrics-grid">
+                            <div class="mini-stat-card">
+                                <span class="stat-label">Roll</span>
+                                <span id="val-roll" class="stat-value"><span class="null-value">—</span></span>
+                            </div>
+                            <div class="mini-stat-card">
+                                <span class="stat-label">Pitch</span>
+                                <span id="val-pitch" class="stat-value"><span class="null-value">—</span></span>
+                            </div>
+                            <div class="mini-stat-card span-full">
+                                <span class="stat-label">Yaw / Heading</span>
+                                <span id="val-yaw" class="stat-value"><span class="null-value">—</span></span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Card 2: Navigation & Position -->
+                <div class="card col-pos">
+                    <div class="card-header">
+                        <div class="card-title-group">
+                            <svg class="card-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+                            <h3 class="card-title">Navigation & Position</h3>
+                        </div>
+                    </div>
+                    <div class="stats-grid">
+                        <div class="stat-box">
+                            <span class="stat-label">Latitude</span>
+                            <span id="val-lat" class="stat-value"><span class="null-value">—</span></span>
+                        </div>
+                        <div class="stat-box">
+                            <span class="stat-label">Longitude</span>
+                            <span id="val-lon" class="stat-value"><span class="null-value">—</span></span>
+                        </div>
+                        <div class="stat-box">
+                            <span class="stat-label">Altitude (MSL)</span>
+                            <span id="val-alt" class="stat-value"><span class="null-value">—</span></span>
+                        </div>
+                        <div class="stat-box">
+                            <span class="stat-label">Rel Alt (Home)</span>
+                            <span id="val-rel-alt" class="stat-value"><span class="null-value">—</span></span>
+                        </div>
+                        <div class="stat-box span-full">
+                            <span class="stat-label">Heading</span>
+                            <span id="val-heading" class="stat-value"><span class="null-value">—</span></span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Card 3: Speed & VFR HUD (Vehicle Status) -->
+                <div class="card col-vfr">
+                    <div class="card-header">
+                        <div class="card-title-group">
+                            <svg class="card-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+                            <h3 class="card-title">Speed & Vehicle Status</h3>
+                        </div>
+                    </div>
+                    <div class="stats-grid">
+                        <div class="stat-box">
+                            <span class="stat-label">Groundspeed</span>
+                            <span id="val-groundspeed" class="stat-value"><span class="null-value">—</span></span>
+                        </div>
+                        <div class="stat-box">
+                            <span class="stat-label">Airspeed</span>
+                            <span id="val-airspeed" class="stat-value"><span class="null-value">—</span></span>
+                        </div>
+                        <div class="stat-box">
+                            <span class="stat-label">Climb Rate</span>
+                            <span id="val-climb" class="stat-value"><span class="null-value">—</span></span>
+                        </div>
+                        <div class="stat-box">
+                            <span class="stat-label">Throttle</span>
+                            <span id="val-throttle" class="stat-value"><span class="null-value">—</span></span>
+                        </div>
+                    </div>
+                    <div class="progress-bar-container">
+                        <div class="progress-info">
+                            <span>Throttle Output</span>
+                        </div>
+                        <div class="progress-bar-track">
+                            <div id="bar-throttle" class="progress-bar-fill fill-primary" style="width: 0%;"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Card 4: Power & Battery -->
+                <div class="card col-bat">
+                    <div class="card-header">
+                        <div class="card-title-group">
+                            <svg class="card-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="1" y="6" width="18" height="12" rx="2"/><line x1="23" y1="11" x2="23" y2="13"/></svg>
+                            <h3 class="card-title">Power & Battery</h3>
+                        </div>
+                    </div>
+                    <div class="stats-grid">
+                        <div class="stat-box">
+                            <span class="stat-label">Voltage</span>
+                            <span id="val-voltage" class="stat-value"><span class="null-value">—</span></span>
+                        </div>
+                        <div class="stat-box">
+                            <span class="stat-label">Current</span>
+                            <span id="val-current" class="stat-value"><span class="null-value">—</span></span>
+                        </div>
+                        <div class="stat-box span-full">
+                            <span class="stat-label">Remaining Battery</span>
+                            <span id="val-remaining" class="stat-value"><span class="null-value">—</span></span>
+                        </div>
+                    </div>
+                    <div class="progress-bar-container">
+                        <div class="progress-info">
+                            <span>Battery Status</span>
+                        </div>
+                        <div class="progress-bar-track">
+                            <div id="bar-battery" class="progress-bar-fill fill-success" style="width: 0%;"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Card 5: GPS Information -->
+                <div class="card col-gps">
+                    <div class="card-header">
+                        <div class="card-title-group">
+                            <svg class="card-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4.93 4.93dM19.07 4.93M12 2v4M12 18v4M2 12h4M18 12h4"/><circle cx="12" cy="12" r="3"/></svg>
+                            <h3 class="card-title">GPS Information</h3>
+                        </div>
+                    </div>
+                    <div class="stats-grid">
+                        <div class="stat-box span-full">
+                            <span class="stat-label">Fix Type</span>
+                            <span id="val-fix-type" class="stat-value"><span class="null-value">—</span></span>
+                        </div>
+                        <div class="stat-box">
+                            <span class="stat-label">Satellites</span>
+                            <span id="val-sats" class="stat-value"><span class="null-value">—</span></span>
+                        </div>
+                        <div class="stat-box">
+                            <span class="stat-label">HDOP</span>
+                            <span id="val-hdop" class="stat-value"><span class="null-value">—</span></span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Card 6: RC Channels & Servos -->
+                <div class="card col-rc">
+                    <div class="card-header">
+                        <div class="card-title-group">
+                            <svg class="card-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/></svg>
+                            <h3 class="card-title">RC Channels (PWM)</h3>
+                        </div>
+                    </div>
+                    <div id="rc-channel-list" class="channel-list">
+                        <!-- Dynamically generated channel bars -->
+                    </div>
+                </div>
+
+                <!-- Card 7: MAVLink Live Terminal & Command Console -->
+                <div class="card col-terminal">
+                    <div class="card-header">
+                        <div class="card-title-group">
+                            <svg class="card-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg>
+                            <h3 class="card-title">MAVLink Terminal</h3>
+                        </div>
+                        <div class="terminal-actions">
+                            <button id="btn-clear-terminal" class="btn btn-sm btn-ghost">Clear</button>
+                            <button id="btn-autoscroll" class="btn btn-sm btn-secondary active">Auto-Scroll</button>
+                        </div>
+                    </div>
+                    
+                    <!-- Quick Action Command Chips -->
+                    <div class="terminal-command-chips">
+                        <button class="cmd-chip chip-arm" data-cmd="ARM">ARM</button>
+                        <button class="cmd-chip chip-disarm" data-cmd="DISARM">DISARM</button>
+                        <button class="cmd-chip chip-action" data-cmd="TAKEOFF 10">TAKEOFF 10m</button>
+                        <button class="cmd-chip chip-action" data-cmd="RTL">RTL</button>
+                        <button class="cmd-chip chip-mode" data-cmd="GUIDED">GUIDED</button>
+                        <button class="cmd-chip chip-mode" data-cmd="AUTO">AUTO</button>
+                        <button class="cmd-chip chip-mode" data-cmd="STABILIZE">STABILIZE</button>
+                        <button class="cmd-chip chip-info" data-cmd="MISSION">FETCH MISSION</button>
+                    </div>
+
+                    <!-- Log Filters & Search Bar -->
+                    <div class="terminal-filter-bar">
+                        <div class="filter-chips-group">
+                            <button class="filter-chip active" data-filter="all">ALL</button>
+                            <button class="filter-chip" data-filter="fc">FC STATUS</button>
+                            <button class="filter-chip" data-filter="cmd">COMMANDS</button>
+                            <button class="filter-chip" data-filter="error">ERRORS</button>
+                        </div>
+                        <input type="text" id="terminal-search-input" class="saas-search-input" placeholder="Search logs...">
+                    </div>
+
+                    <!-- Terminal Output Window -->
+                    <div id="terminal-logs" class="terminal-logs-window">
+                        <div class="log-entry log-system">[00:00:00] Initializing FALCONZ Ground Control Station Terminal...</div>
+                    </div>
+
+                    <!-- Command Input Form -->
+                    <div class="terminal-input-bar">
+                        <span class="prompt-symbol">&gt;</span>
+                        <input type="text" id="terminal-input" class="saas-cmd-input" placeholder="Enter GCS command (e.g. ARM, DISARM, TAKEOFF 20, RTL)...">
+                        <button id="btn-send-cmd" class="btn btn-primary btn-sm">SEND</button>
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- Right Hero Map Area -->
+            <div class="gcs-right-map-area">
+                <div class="card hero-map-card">
+                    <div class="card-header">
+                        <div class="card-title-group">
+                            <svg class="card-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#3B5BFF" stroke-width="2.2"><polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6"/><line x1="8" y1="2" x2="8" y2="18"/><line x1="16" y1="6" x2="16" y2="22"/></svg>
+                            <h3 class="hero-card-title">Live Vehicle Map & Trajectory</h3>
+                        </div>
+                        <div class="map-controls">
+                            <button id="btn-map-sat" class="btn btn-primary btn-sm active" title="Switch to High-Res Satellite View">🛰️ Satellite View</button>
+                            <button id="btn-map-street" class="btn btn-secondary btn-sm" title="Switch to OpenStreetMap View">🗺️ Street Map</button>
+                            <button id="btn-center-map" class="btn btn-primary btn-sm">Target Drone</button>
+                            <button id="btn-fetch-mission" class="btn btn-secondary btn-sm">Fetch Mission</button>
+                            <button id="btn-clear-trail" class="btn btn-secondary btn-sm">Clear Trail</button>
+                        </div>
+                    </div>
+                    <div id="map" class="hero-map-container"></div>
+                </div>
+            </div>
+
+        </div>
+
+        <!-- Page View 2: Camera Stream Page -->
+        <div id="view-camera-stream" class="page-view">
+            <div class="card col-camera-page">
+                <div class="card-header">
+                    <div class="card-title-group">
+                        <svg class="card-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#3B5BFF" stroke-width="2"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+                        <h3 class="hero-card-title">Live Camera Stream & VLC Manager</h3>
+                    </div>
+                </div>
+
+                <div class="camera-split-container">
+                    <!-- Left 70%: Camera Viewport -->
+                    <div class="camera-left-70">
+                        <div class="video-container main-camera-frame">
+                            <div class="video-hud-overlay">
+                                <div class="hud-item hud-top-left">
+                                    <span class="hud-dot" id="hud-status-dot">●</span> <span id="cam-status">OFFLINE</span>
+                                </div>
+                                <div class="hud-item hud-top-right">
+                                    ALT: <span id="hud-alt">0.0m</span> | SPD: <span id="hud-spd">0.0m/s</span>
+                                </div>
+                                <div class="hud-item hud-bottom-left">
+                                    BAT: <span id="hud-bat">0%</span> | MODE: <span id="hud-mode">STANDBY</span>
+                                </div>
+                                <div class="hud-item hud-bottom-right">
+                                    <span id="hud-time">--:--:--</span>
+                                </div>
+                            </div>
+
+                            <div id="cam-viewport" class="cam-viewport">
+                                <div class="no-signal-box">
+                                    <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="#64748B" stroke-width="1.5"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+                                    <div class="no-signal-title">LIVE CAMERA VIEWPORT</div>
+                                    <div class="no-signal-sub">Select TrueView IP or paste URL & click "Connect & Stream"</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Right 30%: IP Stream Config Panel -->
+                    <div class="camera-right-30">
+                        <div class="stream-input-controls side-panel">
+                            <div class="vlc-control-header">
+                                <span class="vlc-header-title">IP Camera Details & Stream Config</span>
+                            </div>
+
+                            <div class="input-field-container">
+                                <label for="vlc-ip-input" class="field-label">PASTE IP ADDRESS OR STREAM URL</label>
+                                <div class="input-with-button">
+                                    <input type="text" id="vlc-ip-input" class="saas-input-box" value="http://192.168.137.1:5000/video" placeholder="e.g. http://192.168.137.1:5000/video">
+                                    <button id="btn-paste-clipboard" class="btn btn-secondary btn-sm" title="Paste from Clipboard">Paste</button>
+                                </div>
+                            </div>
+
+                            <div class="input-field-container">
+                                <label for="cam-engine-select" class="field-label">PLAYER VIEW ENGINE</label>
+                                <select id="cam-engine-select" class="saas-select-full">
+                                    <option value="mjpeg" selected>⚡ Auto RTSP / MJPEG Transcoder</option>
+                                    <option value="iframe">🌐 Direct Web / HTTP Web Page</option>
+                                    <option value="video">📹 HTML5 Native Video Player</option>
+                                </select>
+                            </div>
+
+                            <div class="input-field-container">
+                                <label for="vlc-protocol-select" class="field-label">STREAM PROTOCOL</label>
+                                <select id="vlc-protocol-select" class="saas-select-full">
+                                    <option value="http://" selected>HTTP (http://)</option>
+                                    <option value="rtsp://">RTSP (rtsp://)</option>
+                                    <option value="https://">HTTPS (https://)</option>
+                                    <option value="udp://">UDP (udp://)</option>
+                                    <option value="custom">Custom / Direct</option>
+                                </select>
+                            </div>
+
+                            <div class="preset-chips-row flex-column">
+                                <span class="preset-label">QUICK PRESETS:</span>
+                                <button class="vlc-preset-chip" data-url="http://192.168.137.1:5000/video">🎥 Primary Camera Feed (http://192.168.137.1:5000/video)</button>
+                                <button class="vlc-preset-chip" data-url="rtsp://172.16.23.19:554/live">🎥 TrueView IP Camera (172.16.23.19)</button>
+                                <button class="vlc-preset-chip" data-url="sim">✨ Simulated HD Feed (sim)</button>
+                                <button class="vlc-preset-chip" data-url="rtsp://127.0.0.1:8554/live">Local SITL (127.0.0.1:8554)</button>
+                            </div>
+
+                            <div class="constructed-url-bar">
+                                <span class="constructed-label">TARGET:</span>
+                                <input type="text" id="stream-url-input" class="stream-url-full" value="http://192.168.137.1:5000/video" readonly>
+                                <button id="btn-copy-stream-url" class="btn btn-sm btn-ghost" title="Copy Full URL">📋</button>
+                            </div>
+
+                            <div class="stream-btn-stack">
+                                <button id="btn-play-stream" class="btn btn-primary btn-block">▶ Connect & Stream</button>
+                                <button id="btn-vlc-stream" class="btn btn-secondary btn-block">🍊 Open in VLC Player</button>
+                                <button id="btn-fullscreen-cam" class="btn btn-ghost btn-block">⛶ Fullscreen</button>
+                            </div>
+
+                            <div id="vlc-status-toast" class="vlc-toast-banner" style="display: none;"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Page View 4: Calibration Wizard ("Calibration") -->
+        <div id="view-calibration" class="page-view">
+            <div class="cal-wizard-container">
+                <!-- Header & Multi-Step Progress Bar -->
+                <div class="cal-header">
+                    <div class="cal-title-wrap">
+                        <h1 class="cal-title">APM Hardware & Sensor Calibration Wizard</h1>
+                        <p class="cal-subtitle">Real-Time Telemetry Guided Setup: Frame Installation • 6-Position Accel • 3D Compass Sphere</p>
+                    </div>
+                    
+                    <!-- Progress Steps Indicator Bar -->
+                    <div class="cal-steps-bar">
+                        <div id="cal-step-pill-1" class="cal-step-pill active">
+                            <span class="step-num">1</span>
+                            <span class="step-text">Frame Install</span>
+                        </div>
+                        <div class="step-connector"></div>
+                        <div id="cal-step-pill-2" class="cal-step-pill">
+                            <span class="step-num">2</span>
+                            <span class="step-text">6-Pos Accel</span>
+                        </div>
+                        <div class="step-connector"></div>
+                        <div id="cal-step-pill-3" class="cal-step-pill">
+                            <span class="step-num">3</span>
+                            <span class="step-text">3D Compass Box</span>
+                        </div>
+                        <div class="step-connector"></div>
+                        <div id="cal-step-pill-4" class="cal-step-pill">
+                            <span class="step-num">4</span>
+                            <span class="step-text">Complete</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Split Body Layout: 35% Left Permanent PFD / 65% Right Wizard Content -->
+                <div class="cal-split-body">
+                    
+                    <!-- Left Column (35% Width): Scrollable Telemetry Cards Column -->
+                    <div class="cal-pfd-col">
+                        
+                        <!-- Card 1: Primary Flight Display -->
+                        <div class="card cal-telemetry-card">
+                            <div class="card-header">
+                                <div class="card-title-group">
+                                    <svg class="card-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/></svg>
+                                    <h3 class="card-title">Primary Flight Display</h3>
+                                </div>
+                                <span class="badge badge-success">LIVE SAMPLING</span>
+                            </div>
+                            <div class="pfd-container">
+                                <canvas id="cal-attitude-canvas"></canvas>
+                                <div class="pfd-metrics-grid">
+                                    <div class="mini-stat-card">
+                                        <span class="stat-label">Roll</span>
+                                        <span id="cal-val-roll" class="stat-value"><span class="null-value">—</span></span>
+                                    </div>
+                                    <div class="mini-stat-card">
+                                        <span class="stat-label">Pitch</span>
+                                        <span id="cal-val-pitch" class="stat-value"><span class="null-value">—</span></span>
+                                    </div>
+                                    <div class="mini-stat-card span-full">
+                                        <span class="stat-label">Yaw / Heading</span>
+                                        <span id="cal-val-yaw" class="stat-value"><span class="null-value">—</span></span>
+                                    </div>
+                                    <div class="mini-stat-card span-full">
+                                        <span class="stat-label">Board Orientation</span>
+                                        <span id="cal-orient-label" class="stat-value highlight-cyan">LEVEL</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Card 2: Navigation & Position -->
+                        <div class="card cal-telemetry-card">
+                            <div class="card-header">
+                                <div class="card-title-group">
+                                    <svg class="card-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1 4-10z"/></svg>
+                                    <h3 class="card-title">Navigation & Position</h3>
+                                </div>
+                            </div>
+                            <div class="stats-grid">
+                                <div class="stat-box">
+                                    <span class="stat-label">Latitude</span>
+                                    <span id="cal-val-lat" class="stat-value"><span class="null-value">—</span></span>
+                                </div>
+                                <div class="stat-box">
+                                    <span class="stat-label">Longitude</span>
+                                    <span id="cal-val-lon" class="stat-value"><span class="null-value">—</span></span>
+                                </div>
+                                <div class="stat-box">
+                                    <span class="stat-label">Altitude (MSL)</span>
+                                    <span id="cal-val-alt" class="stat-value"><span class="null-value">—</span></span>
+                                </div>
+                                <div class="stat-box">
+                                    <span class="stat-label">Rel Alt (Home)</span>
+                                    <span id="cal-val-rel-alt" class="stat-value"><span class="null-value">—</span></span>
+                                </div>
+                                <div class="stat-box span-full">
+                                    <span class="stat-label">Heading</span>
+                                    <span id="cal-val-heading" class="stat-value"><span class="null-value">—</span></span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Card 3: Speed & Vehicle Status -->
+                        <div class="card cal-telemetry-card">
+                            <div class="card-header">
+                                <div class="card-title-group">
+                                    <svg class="card-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+                                    <h3 class="card-title">Speed & Vehicle Status</h3>
+                                </div>
+                            </div>
+                            <div class="stats-grid">
+                                <div class="stat-box">
+                                    <span class="stat-label">Groundspeed</span>
+                                    <span id="cal-val-groundspeed" class="stat-value"><span class="null-value">—</span></span>
+                                </div>
+                                <div class="stat-box">
+                                    <span class="stat-label">Airspeed</span>
+                                    <span id="cal-val-airspeed" class="stat-value"><span class="null-value">—</span></span>
+                                </div>
+                                <div class="stat-box">
+                                    <span class="stat-label">Climb Rate</span>
+                                    <span id="cal-val-climb" class="stat-value"><span class="null-value">—</span></span>
+                                </div>
+                                <div class="stat-box">
+                                    <span class="stat-label">Throttle</span>
+                                    <span id="cal-val-throttle" class="stat-value"><span class="null-value">—</span></span>
+                                </div>
+                            </div>
+                            <div class="progress-bar-container">
+                                <div class="progress-info">
+                                    <span>Throttle Output</span>
+                                </div>
+                                <div class="progress-bar-track">
+                                    <div id="cal-bar-throttle" class="progress-bar-fill fill-primary" style="width: 0%;"></div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Card 4: Power & Battery -->
+                        <div class="card cal-telemetry-card">
+                            <div class="card-header">
+                                <div class="card-title-group">
+                                    <svg class="card-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="1" y="6" width="18" height="12" rx="2"/><line x1="23" y1="11" x2="23" y2="13"/></svg>
+                                    <h3 class="card-title">Power & Battery</h3>
+                                </div>
+                            </div>
+                            <div class="stats-grid">
+                                <div class="stat-box">
+                                    <span class="stat-label">Voltage</span>
+                                    <span id="cal-val-voltage" class="stat-value"><span class="null-value">—</span></span>
+                                </div>
+                                <div class="stat-box">
+                                    <span class="stat-label">Current</span>
+                                    <span id="cal-val-current" class="stat-value"><span class="null-value">—</span></span>
+                                </div>
+                                <div class="stat-box span-full">
+                                    <span class="stat-label">Remaining Battery</span>
+                                    <span id="cal-val-remaining" class="stat-value"><span class="null-value">—</span></span>
+                                </div>
+                            </div>
+                            <div class="progress-bar-container">
+                                <div class="progress-info">
+                                    <span>Battery Status</span>
+                                </div>
+                                <div class="progress-bar-track">
+                                    <div id="cal-bar-battery" class="progress-bar-fill fill-success" style="width: 0%;"></div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Card 5: GPS Information -->
+                        <div class="card cal-telemetry-card">
+                            <div class="card-header">
+                                <div class="card-title-group">
+                                    <svg class="card-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4.93 4.93dM19.07 4.93M12 2v4M12 18v4M2 12h4M18 12h4"/><circle cx="12" cy="12" r="3"/></svg>
+                                    <h3 class="card-title">GPS Information</h3>
+                                </div>
+                            </div>
+                            <div class="stats-grid">
+                                <div class="stat-box span-full">
+                                    <span class="stat-label">Fix Type</span>
+                                    <span id="cal-val-fix-type" class="stat-value"><span class="null-value">—</span></span>
+                                </div>
+                                <div class="stat-box">
+                                    <span class="stat-label">Satellites</span>
+                                    <span id="cal-val-sats" class="stat-value"><span class="null-value">—</span></span>
+                                </div>
+                                <div class="stat-box">
+                                    <span class="stat-label">HDOP</span>
+                                    <span id="cal-val-hdop" class="stat-value"><span class="null-value">—</span></span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Card 6: RC Channels (PWM) -->
+                        <div class="card cal-telemetry-card">
+                            <div class="card-header">
+                                <div class="card-title-group">
+                                    <svg class="card-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/></svg>
+                                    <h3 class="card-title">RC Channels (PWM)</h3>
+                                </div>
+                            </div>
+                            <div id="cal-rc-channel-list" class="channel-list">
+                                <!-- Dynamically generated channel bars -->
+                            </div>
+                        </div>
+
+                        <!-- Card 7: MAVLink Live Terminal & Command Console -->
+                        <div class="card col-terminal">
+                            <div class="card-header">
+                                <div class="card-title-group">
+                                    <svg class="card-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg>
+                                    <h3 class="card-title">MAVLink Terminal</h3>
+                                </div>
+                                <div class="terminal-actions">
+                                    <button id="cal-btn-clear-terminal" class="btn btn-sm btn-ghost">Clear</button>
+                                    <button id="cal-btn-autoscroll" class="btn btn-sm btn-secondary active">Auto-Scroll</button>
+                                </div>
+                            </div>
+                            
+                            <!-- Quick Action Command Chips -->
+                            <div class="terminal-command-chips">
+                                <button class="cmd-chip chip-arm" data-cmd="ARM">ARM</button>
+                                <button class="cmd-chip chip-disarm" data-cmd="DISARM">DISARM</button>
+                                <button class="cmd-chip chip-action" data-cmd="TAKEOFF 10">TAKEOFF 10m</button>
+                                <button class="cmd-chip chip-action" data-cmd="RTL">RTL</button>
+                                <button class="cmd-chip chip-mode" data-cmd="GUIDED">GUIDED</button>
+                                <button class="cmd-chip chip-mode" data-cmd="AUTO">AUTO</button>
+                                <button class="cmd-chip chip-mode" data-cmd="STABILIZE">STABILIZE</button>
+                                <button class="cmd-chip chip-info" data-cmd="MISSION">FETCH MISSION</button>
+                            </div>
+
+                            <!-- Log Filters & Search Bar -->
+                            <div class="terminal-filter-bar">
+                                <div class="filter-chips-group">
+                                    <button class="filter-chip active" data-filter="all">ALL</button>
+                                    <button class="filter-chip" data-filter="fc">FC STATUS</button>
+                                    <button class="filter-chip" data-filter="cmd">COMMANDS</button>
+                                    <button class="filter-chip" data-filter="error">ERRORS</button>
+                                </div>
+                                <input type="text" id="cal-terminal-search-input" class="saas-search-input" placeholder="Search logs...">
+                            </div>
+
+                            <!-- Terminal Output Window -->
+                            <div id="cal-terminal-logs" class="terminal-logs-window">
+                                <div class="log-entry log-system">[00:00:00] Initializing FALCONZ Ground Control Station Terminal...</div>
+                            </div>
+
+                            <!-- Command Input Form -->
+                            <div class="terminal-input-bar">
+                                <span class="prompt-symbol">&gt;</span>
+                                <input type="text" id="cal-terminal-input" class="saas-cmd-input" placeholder="Enter GCS command (e.g. ARM, DISARM, TAKEOFF 20, RTL)...">
+                                <button id="cal-btn-send-cmd" class="btn btn-primary btn-sm">SEND</button>
+                            </div>
+                        </div>
+
+                    </div>
+
+                    <!-- Right Column (65% Width): Interactive Wizard Panes -->
+                    <div class="cal-content-col">
+                        
+                        <!-- Step 1 Pane: ArduPilot Mission Planner Visual Frame Type Selection -->
+                        <div id="cal-pane-step-1" class="cal-pane active">
+                            <div class="card cal-card flex-col-between">
+                                <div class="card-header">
+                                    <div class="card-title-group">
+                                        <svg class="card-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#3B5BFF" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+                                        <h3 class="card-title">Step 1: Select Airframe Configuration (Mission Planner)</h3>
+                                    </div>
+                                    <span class="badge badge-primary">STEP 1 OF 3</span>
+                                </div>
+                                
+                                <div class="cal-body" style="position: relative;">
+                                    <!-- Parameter Upload Progress Overlay (8-10 Seconds Real Time Data Files Log) -->
+                                    <div id="frame-upload-overlay" class="frame-upload-overlay" style="display: none;">
+                                        <div class="upload-modal-box">
+                                            <div class="upload-icon-wrap">
+                                                <svg class="spinning" width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="#3B5BFF" stroke-width="2.5">
+                                                    <circle cx="12" cy="12" r="10" stroke-dasharray="42" stroke-dashoffset="14"/>
+                                                </svg>
+                                            </div>
+                                            <h4 class="upload-title">UPLOADING APM AIRFRAME PARAMETERS & CONFIG FILES</h4>
+                                            <p id="upload-status-msg" class="upload-subtitle">Initializing MAVLink Parameter Stream Protocol...</p>
+                                            <div class="upload-progress-track">
+                                                <div id="upload-progress-bar" class="upload-progress-fill" style="width: 0%;"></div>
+                                            </div>
+                                            <div class="upload-meta-row">
+                                                <span id="upload-pct-label" class="upload-pct-text">0%</span>
+                                                <span id="upload-file-count" class="upload-file-count">0 / 8 Files Flashed</span>
+                                            </div>
+                                            <!-- Live Uploading Parameter Files Terminal Window -->
+                                            <div id="upload-file-log-window" class="upload-file-log-window">
+                                                <div class="upload-log-item log-system">[0.0s] Preparing Flash Memory Allocation...</div>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <div class="mp-frame-panel">
+                                        <div class="mp-frame-header">
+                                            <span class="mp-legend-title">SELECT FRAME TYPE (ARDUPILOT STANDARD)</span>
+                                        </div>
+                                        
+                                        <div class="mp-frame-rows">
+                                            <!-- Option 1: 'X', 'Y6A' (Default Selected) -->
+                                            <label class="mp-frame-row active" for="frame-x">
+                                                <div class="mp-radio-wrap">
+                                                    <input type="radio" id="frame-x" name="frame_type_radio" value="X" checked>
+                                                    <span class="mp-row-title">'X', 'Y6A' (Standard)</span>
+                                                </div>
+                                                <div class="mp-frame-thumb">
+                                                    <svg width="42" height="42" viewBox="0 0 50 50">
+                                                        <line x1="10" y1="10" x2="40" y2="40" stroke="#3B82F6" stroke-width="3.5" stroke-linecap="round"/>
+                                                        <line x1="40" y1="10" x2="10" y2="40" stroke="#10B981" stroke-width="3.5" stroke-linecap="round"/>
+                                                        <rect x="19" y="19" width="12" height="12" rx="2" fill="#0F172A" stroke="#3B5BFF" stroke-width="1.5"/>
+                                                        <polygon points="25,20 22,24 28,24" fill="#00F3FF"/>
+                                                        <circle cx="10" cy="10" r="5" fill="#3B82F6" stroke="#FFFFFF" stroke-width="1.5"/>
+                                                        <circle cx="40" cy="10" r="5" fill="#10B981" stroke="#FFFFFF" stroke-width="1.5"/>
+                                                        <circle cx="40" cy="40" r="5" fill="#3B82F6" stroke="#FFFFFF" stroke-width="1.5"/>
+                                                        <circle cx="10" cy="40" r="5" fill="#10B981" stroke="#FFFFFF" stroke-width="1.5"/>
+                                                        <ellipse cx="10" cy="10" rx="8" ry="2.5" fill="rgba(59, 130, 246, 0.5)" transform="rotate(45 10 10)"/>
+                                                        <ellipse cx="40" cy="10" rx="8" ry="2.5" fill="rgba(16, 185, 129, 0.5)" transform="rotate(-45 40 10)"/>
+                                                        <ellipse cx="40" cy="40" rx="8" ry="2.5" fill="rgba(59, 130, 246, 0.5)" transform="rotate(45 40 40)"/>
+                                                        <ellipse cx="10" cy="40" rx="8" ry="2.5" fill="rgba(16, 185, 129, 0.5)" transform="rotate(-45 10 40)"/>
+                                                    </svg>
+                                                </div>
+                                                <span class="mp-icon-label">Quad X, Hexa X, Octo X, Tricopter</span>
+                                            </label>
+
+                                            <!-- Option 2: 'Plus' -->
+                                            <label class="mp-frame-row" for="frame-plus">
+                                                <div class="mp-radio-wrap">
+                                                    <input type="radio" id="frame-plus" name="frame_type_radio" value="Plus">
+                                                    <span class="mp-row-title">'Plus'</span>
+                                                </div>
+                                                <div class="mp-frame-thumb">
+                                                    <svg width="42" height="42" viewBox="0 0 50 50">
+                                                        <line x1="25" y1="6" x2="25" y2="44" stroke="#3B82F6" stroke-width="3.5" stroke-linecap="round"/>
+                                                        <line x1="6" y1="25" x2="44" y2="25" stroke="#10B981" stroke-width="3.5" stroke-linecap="round"/>
+                                                        <rect x="19" y="19" width="12" height="12" rx="2" fill="#0F172A" stroke="#3B5BFF" stroke-width="1.5"/>
+                                                        <polygon points="25,20 22,24 28,24" fill="#00F3FF"/>
+                                                        <circle cx="25" cy="6" r="5" fill="#EF4444" stroke="#FFFFFF" stroke-width="1.5"/>
+                                                        <circle cx="44" cy="25" r="5" fill="#10B981" stroke="#FFFFFF" stroke-width="1.5"/>
+                                                        <circle cx="25" cy="44" r="5" fill="#3B82F6" stroke="#FFFFFF" stroke-width="1.5"/>
+                                                        <circle cx="6" cy="25" r="5" fill="#10B981" stroke="#FFFFFF" stroke-width="1.5"/>
+                                                        <ellipse cx="25" cy="6" rx="8" ry="2.5" fill="rgba(239, 68, 68, 0.5)"/>
+                                                        <ellipse cx="44" cy="25" rx="2.5" ry="8" fill="rgba(16, 185, 129, 0.5)"/>
+                                                        <ellipse cx="25" cy="44" rx="8" ry="2.5" fill="rgba(59, 130, 246, 0.5)"/>
+                                                        <ellipse cx="6" cy="25" rx="2.5" ry="8" fill="rgba(16, 185, 129, 0.5)"/>
+                                                    </svg>
+                                                </div>
+                                                <span class="mp-icon-label">Plus Quad, Hexa, Octo, Heli</span>
+                                            </label>
+
+                                            <!-- Option 3: 'V' / 'V Tail' -->
+                                            <label class="mp-frame-row" for="frame-v">
+                                                <div class="mp-radio-wrap">
+                                                    <input type="radio" id="frame-v" name="frame_type_radio" value="V">
+                                                    <span class="mp-row-title">'V' / 'V Tail'</span>
+                                                </div>
+                                                <div class="mp-frame-thumb">
+                                                    <svg width="42" height="42" viewBox="0 0 50 50">
+                                                        <line x1="8" y1="10" x2="25" y2="28" stroke="#3B82F6" stroke-width="3.5" stroke-linecap="round"/>
+                                                        <line x1="42" y1="10" x2="25" y2="28" stroke="#10B981" stroke-width="3.5" stroke-linecap="round"/>
+                                                        <line x1="25" y1="28" x2="16" y2="42" stroke="#F59E0B" stroke-width="3.5" stroke-linecap="round"/>
+                                                        <line x1="25" y1="28" x2="34" y2="42" stroke="#F59E0B" stroke-width="3.5" stroke-linecap="round"/>
+                                                        <rect x="19" y="22" width="12" height="12" rx="2" fill="#0F172A" stroke="#3B5BFF" stroke-width="1.5"/>
+                                                        <polygon points="25,23 22,27 28,27" fill="#00F3FF"/>
+                                                        <circle cx="8" cy="10" r="5" fill="#3B82F6" stroke="#FFFFFF" stroke-width="1.5"/>
+                                                        <circle cx="42" cy="10" r="5" fill="#10B981" stroke="#FFFFFF" stroke-width="1.5"/>
+                                                        <circle cx="16" cy="42" r="4.5" fill="#F59E0B" stroke="#FFFFFF" stroke-width="1.5"/>
+                                                        <circle cx="34" cy="42" r="4.5" fill="#F59E0B" stroke="#FFFFFF" stroke-width="1.5"/>
+                                                    </svg>
+                                                </div>
+                                                <span class="mp-icon-label">V-Tail & VTOL Configurations</span>
+                                            </label>
+
+                                            <!-- Option 4: 'H' -->
+                                            <label class="mp-frame-row" for="frame-h">
+                                                <div class="mp-radio-wrap">
+                                                    <input type="radio" id="frame-h" name="frame_type_radio" value="H">
+                                                    <span class="mp-row-title">'H'</span>
+                                                </div>
+                                                <div class="mp-frame-thumb">
+                                                    <svg width="42" height="42" viewBox="0 0 50 50">
+                                                        <line x1="12" y1="8" x2="12" y2="42" stroke="#3B82F6" stroke-width="3.5" stroke-linecap="round"/>
+                                                        <line x1="38" y1="8" x2="38" y2="42" stroke="#10B981" stroke-width="3.5" stroke-linecap="round"/>
+                                                        <line x1="12" y1="25" x2="38" y2="25" stroke="#3B5BFF" stroke-width="3.5" stroke-linecap="round"/>
+                                                        <rect x="19" y="19" width="12" height="12" rx="2" fill="#0F172A" stroke="#3B5BFF" stroke-width="1.5"/>
+                                                        <polygon points="25,20 22,24 28,24" fill="#00F3FF"/>
+                                                        <circle cx="12" cy="8" r="5" fill="#3B82F6" stroke="#FFFFFF" stroke-width="1.5"/>
+                                                        <circle cx="38" cy="8" r="5" fill="#10B981" stroke="#FFFFFF" stroke-width="1.5"/>
+                                                        <circle cx="12" cy="42" r="5" fill="#10B981" stroke="#FFFFFF" stroke-width="1.5"/>
+                                                        <circle cx="38" cy="42" r="5" fill="#3B82F6" stroke="#FFFFFF" stroke-width="1.5"/>
+                                                    </svg>
+                                                </div>
+                                                <span class="mp-icon-label">H-Frame Motor Layout</span>
+                                            </label>
+
+                                            <!-- Option 5: 'Y6B' -->
+                                            <label class="mp-frame-row" for="frame-y6b">
+                                                <div class="mp-radio-wrap">
+                                                    <input type="radio" id="frame-y6b" name="frame_type_radio" value="Y6B">
+                                                    <span class="mp-row-title">'Y6B'</span>
+                                                </div>
+                                                <div class="mp-frame-thumb">
+                                                    <svg width="42" height="42" viewBox="0 0 50 50">
+                                                        <line x1="25" y1="25" x2="25" y2="8" stroke="#EF4444" stroke-width="3.5" stroke-linecap="round"/>
+                                                        <line x1="25" y1="25" x2="10" y2="38" stroke="#3B82F6" stroke-width="3.5" stroke-linecap="round"/>
+                                                        <line x1="25" y1="25" x2="40" y2="38" stroke="#10B981" stroke-width="3.5" stroke-linecap="round"/>
+                                                        <rect x="19" y="19" width="12" height="12" rx="2" fill="#0F172A" stroke="#3B5BFF" stroke-width="1.5"/>
+                                                        <polygon points="25,20 22,24 28,24" fill="#00F3FF"/>
+                                                        <circle cx="25" cy="8" r="5.5" fill="#EF4444" stroke="#FFFFFF" stroke-width="1.5"/>
+                                                        <circle cx="10" cy="38" r="5.5" fill="#3B82F6" stroke="#FFFFFF" stroke-width="1.5"/>
+                                                        <circle cx="40" cy="38" r="5.5" fill="#10B981" stroke="#FFFFFF" stroke-width="1.5"/>
+                                                    </svg>
+                                                </div>
+                                                <span class="mp-icon-label">Y6B Coaxial Motor Layout</span>
+                                            </label>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="cal-action-row">
+                                    <span class="text-muted fs-sm">Selected Frame: <b id="selected-frame-label" class="highlight-cyan">'X', 'Y6A'</b></span>
+                                    <button id="btn-install-frame" class="btn btn-primary btn-lg">
+                                        <span>INSTALL FRAME TYPE & NEXT STEP →</span>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Step 2 Pane: 6-Position Accelerometer Calibration -->
+                        <div id="cal-pane-step-2" class="cal-pane">
+                            <div class="card cal-card flex-col-between">
+                                <div class="card-header">
+                                    <div class="card-title-group">
+                                        <svg class="card-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#3B5BFF" stroke-width="2"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg>
+                                        <h3 class="card-title">Step 2: 6-Axis Accelerometer Alignment</h3>
+                                    </div>
+                                    <span class="badge badge-warning">STEP 2 OF 3</span>
+                                </div>
+
+                                <p class="cal-desc">Place your drone level and still on each specified orientation, then click <b>'Capture Current Position'</b> to record offset values.</p>
+
+                                <!-- Separate Popup Modal Box for Position Saved Confirmation -->
+                                <div id="accel-popup-modal" class="accel-popup-modal" style="display: none;">
+                                    <div class="popup-modal-content">
+                                        <div class="popup-icon-circle">
+                                            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#10B981" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg>
+                                        </div>
+                                        <div class="popup-text-group">
+                                            <h4 class="popup-title">POSITION SAMPLE SAVED ✓</h4>
+                                            <p id="popup-desc-text" class="popup-desc">Position sample recorded & saved to APM EEPROM.</p>
+                                        </div>
+                                        <button type="button" id="btn-close-accel-popup" class="btn-popup-close">✕</button>
+                                    </div>
+                                </div>
+
+                                <div class="accel-orient-grid">
+                                    <div id="orient-level" class="orient-card active">
+                                        <div class="orient-header"><span class="orient-num">1</span> LEVEL</div>
+                                        <p class="orient-desc">Vehicle flat on flat surface facing forward.</p>
+                                        <span id="badge-orient-level" class="orient-status status-active">CURRENT TARGET</span>
+                                    </div>
+                                    <div id="orient-left" class="orient-card">
+                                        <div class="orient-header"><span class="orient-num">2</span> LEFT SIDE</div>
+                                        <p class="orient-desc">Vehicle on its left side 90° roll.</p>
+                                        <span id="badge-orient-left" class="orient-status">PENDING</span>
+                                    </div>
+                                    <div id="orient-right" class="orient-card">
+                                        <div class="orient-header"><span class="orient-num">3</span> RIGHT SIDE</div>
+                                        <p class="orient-desc">Vehicle on its right side 90° roll.</p>
+                                        <span id="badge-orient-right" class="orient-status">PENDING</span>
+                                    </div>
+                                    <div id="orient-nosedown" class="orient-card">
+                                        <div class="orient-header"><span class="orient-num">4</span> NOSE DOWN</div>
+                                        <p class="orient-desc">Vehicle nose pointing straight down 90° pitch.</p>
+                                        <span id="badge-orient-nosedown" class="orient-status">PENDING</span>
+                                    </div>
+                                    <div id="orient-noseup" class="orient-card">
+                                        <div class="orient-header"><span class="orient-num">5</span> NOSE UP</div>
+                                        <p class="orient-desc">Vehicle nose pointing straight up 90° pitch.</p>
+                                        <span id="badge-orient-noseup" class="orient-status">PENDING</span>
+                                    </div>
+                                    <div id="orient-back" class="orient-card">
+                                        <div class="orient-header"><span class="orient-num">6</span> INVERTED</div>
+                                        <p class="orient-desc">Vehicle upside down flat on top side.</p>
+                                        <span id="badge-orient-back" class="orient-status">PENDING</span>
+                                    </div>
+                                </div>
+
+                                <div class="cal-action-row">
+                                    <button id="btn-back-to-step1" class="btn btn-secondary btn-sm">← Back to Frame Setup</button>
+                                    <button id="btn-capture-accel" class="btn btn-primary btn-lg">
+                                        <span>CAPTURE POSITION (1/6: LEVEL) →</span>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Step 3 Pane: 3D Compass Box & Rotation Progress (Side-by-Side Split) -->
+                        <div id="cal-pane-step-3" class="cal-pane">
+                            <div class="card cal-card flex-col-between">
+                                <div class="card-header">
+                                    <div class="card-title-group">
+                                        <svg class="card-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#3B5BFF" stroke-width="2"><circle cx="12" cy="12" r="10"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/></svg>
+                                        <h3 class="card-title">Step 3: 3D Compass Magnetometer Sphere Calibration</h3>
+                                    </div>
+                                    <span class="badge badge-info">STEP 3 OF 3</span>
+                                </div>
+
+                                <div class="cal-body">
+                                    <div class="compass-split-grid">
+                                        <!-- Left Side: 3D Graph Box -->
+                                        <div class="compass-3d-box">
+                                            <canvas id="compass-3d-canvas"></canvas>
+                                            <div class="axis-overlay-legend">
+                                                <span class="axis-tag axis-x">X AXIS (RED/MAGENTA)</span>
+                                                <span class="axis-tag axis-y">Y AXIS (GREEN/CYAN)</span>
+                                                <span class="axis-tag axis-z">Z AXIS (BLUE/YELLOW)</span>
+                                            </div>
+                                        </div>
+
+                                        <!-- Right Side: Dots Connection Progress & XYZ Values -->
+                                        <div class="compass-metrics-panel">
+                                            <div class="progress-container-lg">
+                                                <div class="progress-header">
+                                                    <span>3D AXIS DOTS CONNECTION</span>
+                                                    <span id="compass-pct-label" class="progress-pct-text">0 / 10 Dots Connected (0%)</span>
+                                                </div>
+                                                <div class="progress-bar-track">
+                                                    <div id="compass-progress-fill" class="progress-bar-fill" style="width: 0%"></div>
+                                                </div>
+                                            </div>
+
+                                            <div class="cal-status-guide-box" id="compass-status-guide">
+                                                <span>⚡ Target dots active! Rotate board manually or drag 3D canvas to connect all 10 dots.</span>
+                                            </div>
+
+                                            <div class="xyz-title-label">CALCULATED MAGNETOMETER OFFSET VALUES (mG)</div>
+                                            <div class="cal-telemetry-row">
+                                                <div class="stat-mini-box">
+                                                    <span class="lbl">Mag X</span>
+                                                    <span id="cal-mag-x" class="val">+124</span>
+                                                </div>
+                                                <div class="stat-mini-box">
+                                                    <span class="lbl">Mag Y</span>
+                                                    <span id="cal-mag-y" class="val">-45</span>
+                                                </div>
+                                                <div class="stat-mini-box">
+                                                    <span class="lbl">Mag Z</span>
+                                                    <span id="cal-mag-z" class="val">+310</span>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="cal-action-row">
+                                    <button id="btn-back-to-step2" class="btn btn-secondary btn-sm">← Back to Accel Setup</button>
+                                    <button id="btn-finish-compass" class="btn btn-success btn-lg">
+                                        <span>COMPLETE CALIBRATION & SAVE →</span>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Step 4 Pane: Calibration Success Celebration (No Auto-Redirect) -->
+                        <div id="cal-pane-step-4" class="cal-pane">
+                            <div class="card cal-card success-banner-card">
+                                <div class="success-icon-wrap">
+                                    <svg width="60" height="60" viewBox="0 0 24 24" fill="none" stroke="#10B981" stroke-width="2.5"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+                                </div>
+                                <h1 class="success-title">CALIBRATION SUCCESSFUL! 🎉</h1>
+                                <p class="text-secondary" style="margin-top: 0.5rem; font-size: 0.95rem; max-width: 520px; text-align: center;">
+                                    All IMU 6-axis accelerometers and 3D magnetometer compass offsets have been successfully computed, verified, and saved to the flight controller memory.
+                                </p>
+
+                                <div class="cal-action-row" style="margin-top: 1.8rem; display: flex; gap: 1rem; justify-content: center; width: 100%; max-width: 520px;">
+                                    <button id="btn-return-home-now" class="btn btn-secondary btn-lg" style="flex: 1;">
+                                        <span>← Return to Home</span>
+                                    </button>
+                                    <button id="btn-go-to-telemetry" class="btn btn-primary btn-lg" style="flex: 1;">
+                                        <span>Live Telemetry →</span>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+
+                    </div>
+                </div>
+
+            </div>
+        </div>
+
+        <!-- Page View 4: Full Telemetry System Inspector View (Full Page) -->
+        <div id="view-inspector" class="page-view">
+            <div class="inspector-page-wrapper">
+                <!-- Top Inspector Header & Filter Bar -->
+                <div class="inspector-page-header">
+                    <div class="inspector-title-group">
+                        <div class="inspector-header-icon">
+                            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12V7H5a2 2 0 0 1 0-4h14v4"/><path d="M3 5v14a2 2 0 0 0 2 2h16v-5"/><path d="M18 12a2 2 0 0 0 0 4h4v-4Z"/></svg>
+                        </div>
+                        <div class="inspector-title-text">
+                            <div class="inspector-title-row">
+                                <h1 class="inspector-page-title">FALCONZ System & Telemetry Inspector</h1>
+                                <span class="inspector-badge">35 CATEGORIES • 100+ FIELDS</span>
+                            </div>
+                            <p class="inspector-page-sub">Comprehensive real-time diagnostics, live MAVLink sensor telemetry, and flight parameters monitor.</p>
+                        </div>
+                    </div>
+
+                    <div class="inspector-actions-group">
+                        <div class="pfd-search-box-wrap">
+                            <input type="text" id="pfd-search-input" class="pfd-search-input" placeholder="🔍 Search 100+ fields (e.g. Accel, EKF, Servo, Voltage, GPS, Battery...)" />
+                        </div>
+                        <button id="btn-inspector-to-telemetry" class="btn btn-primary btn-sm" onclick="if(window.switchToDroneView) window.switchToDroneView();" title="Switch to Live Telemetry Dashboard">
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 19 21 12 17 5 21 12 2"/></svg>
+                            <span>Live Telemetry →</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Category Navigation Chips Bar -->
+                <div class="pfd-category-tabs" id="pfd-category-tabs">
+                    <button class="pfd-tab-btn active" data-cat="all">All Categories (35)</button>
+                    <button class="pfd-tab-btn" data-cat="system">1. System</button>
+                    <button class="pfd-tab-btn" data-cat="heartbeat">2. Heartbeat</button>
+                    <button class="pfd-tab-btn" data-cat="gps">3. GPS</button>
+                    <button class="pfd-tab-btn" data-cat="attitude">4. Attitude</button>
+                    <button class="pfd-tab-btn" data-cat="localpos">5. Local Pos</button>
+                    <button class="pfd-tab-btn" data-cat="globalpos">6. Global Pos</button>
+                    <button class="pfd-tab-btn" data-cat="imu">7. IMU</button>
+                    <button class="pfd-tab-btn" data-cat="rawsensors">8. Raw Sensors</button>
+                    <button class="pfd-tab-btn" data-cat="battery">9. Battery</button>
+                    <button class="pfd-tab-btn" data-cat="power">10. Power</button>
+                    <button class="pfd-tab-btn" data-cat="airspeed">11. Airspeed</button>
+                    <button class="pfd-tab-btn" data-cat="altitude">12. Altitude</button>
+                    <button class="pfd-tab-btn" data-cat="baro">13. Barometer</button>
+                    <button class="pfd-tab-btn" data-cat="compass">14. Compass</button>
+                    <button class="pfd-tab-btn" data-cat="rc">15. RC Input</button>
+                    <button class="pfd-tab-btn" data-cat="servo">16. Servo Output</button>
+                    <button class="pfd-tab-btn" data-cat="modes">17. Modes</button>
+                    <button class="pfd-tab-btn" data-cat="ekf">18. EKF</button>
+                    <button class="pfd-tab-btn" data-cat="vibe">19. Vibration</button>
+                    <button class="pfd-tab-btn" data-cat="mission">20. Mission</button>
+                    <button class="pfd-tab-btn" data-cat="home">21. Home</button>
+                    <button class="pfd-tab-btn" data-cat="fence">22. Fence</button>
+                    <button class="pfd-tab-btn" data-cat="rally">23. Rally</button>
+                    <button class="pfd-tab-btn" data-cat="terrain">24. Terrain</button>
+                    <button class="pfd-tab-btn" data-cat="radio">25. Radio</button>
+                    <button class="pfd-tab-btn" data-cat="datalink">26. Data Link</button>
+                    <button class="pfd-tab-btn" data-cat="statustext">27. Status Text</button>
+                    <button class="pfd-tab-btn" data-cat="health">28. Health</button>
+                    <button class="pfd-tab-btn" data-cat="failsafe">29. Failsafe</button>
+                    <button class="pfd-tab-btn" data-cat="logging">30. Logging</button>
+                    <button class="pfd-tab-btn" data-cat="camera">31. Camera/Gimbal</button>
+                    <button class="pfd-tab-btn" data-cat="adsb">32. ADS-B</button>
+                    <button class="pfd-tab-btn" data-cat="esc">33. ESC</button>
+                    <button class="pfd-tab-btn" data-cat="sensors">34. Sensors</button>
+                    <button class="pfd-tab-btn" data-cat="params">35. Parameters</button>
+                </div>
+
+                <!-- Full Page Inspector Grid Body -->
+                <div class="inspector-grid-body" id="pfd-inspector-body">
+                    <!-- Populated dynamically by telemetry_inspector.js -->
+                </div>
+            </div>
+        </div>
+
+    </main>
+
+    <!-- FalconZ AI Real-Time Assistant Floating Drawer -->
+    <div id="rag-copilot-drawer" class="rag-copilot-drawer">
+        <div class="rag-drawer-header">
+            <div class="rag-header-title-wrap">
+                <span class="rag-avatar">⚡</span>
+                <div>
+                    <div class="rag-header-title">FalconZ AI</div>
+                    <div class="rag-header-subtitle">Real-Time Aerospace Flight Assistant • Telemetry & MAVLink</div>
+                </div>
+            </div>
+            <button id="btn-rag-copilot-close" class="rag-close-btn" title="Close FalconZ AI (Esc)">✕</button>
+        </div>
+
+        <div class="rag-preset-chips-bar">
+            <span class="rag-chips-title">QUICK CHATS:</span>
+            <button class="rag-preset-chip" data-prompt="How is my drone doing? Check status">🛸 Drone Health</button>
+            <button class="rag-preset-chip" data-prompt="Is my battery level safe for flight?">🔋 Battery Check</button>
+            <button class="rag-preset-chip" data-prompt="How do I use GUIDED mode?">✈️ GUIDED Mode</button>
+            <button class="rag-preset-chip" data-prompt="How to calibrate compass outdoors?">🧭 Compass Cal</button>
+            <button class="rag-preset-chip" data-prompt="What is GPS HDOP and why does it matter?">🛰️ GPS HDOP</button>
+        </div>
+
+        <div id="rag-chat-logs" class="rag-chat-logs">
+            <div class="rag-msg rag-msg-bot">
+                <div class="rag-msg-bubble rag-bot-bubble">
+                    <div class="rag-msg-header">
+                        <span class="rag-msg-author">⚡ FALCONZ AI</span>
+                        <span class="rag-msg-time">Online</span>
+                    </div>
+                    <div class="rag-msg-text">Hey pilot! 👋 I'm **FalconZ AI**, your real-time intelligent flight assistant. I'm connected to your live telemetry stream and flight controller. Ask me anything about your drone's health, battery status, flight modes, or calibration!</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="rag-chat-input-bar">
+            <input type="text" id="rag-chat-input" class="rag-input-box" placeholder="Ask FalconZ AI (e.g. 'How is my drone?', 'Is battery safe?')...">
+            <button id="btn-rag-send" class="btn btn-primary btn-sm">SEND</button>
+        </div>
+    </div>
+
+    <!-- Pre-Flight Telemetry Connection Confirmation Modal -->
+    <div id="preflight-connect-modal" class="preflight-modal-overlay">
+        <div class="preflight-modal-card">
+            <!-- Modal Header -->
+            <div class="preflight-modal-header">
+                <div class="preflight-header-title-group">
+                    <div class="preflight-header-icon">
+                        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+                    </div>
+                    <div>
+                        <h2 class="preflight-modal-title">Pre-Flight Telemetry Link Confirmation</h2>
+                        <p class="preflight-modal-sub">Verify APM board parameters, GPS readiness, and flight logs before connecting</p>
+                    </div>
+                </div>
+                <button id="btn-preflight-close" class="btn-modal-close" title="Close (Esc)">✕</button>
+            </div>
+
+            <!-- Modal Content Grid -->
+            <div class="preflight-modal-body">
+                <!-- Grid 1: Autopilot & Board Info -->
+                <div class="preflight-info-card">
+                    <div class="preflight-card-head">
+                        <div class="preflight-card-title-wrap">
+                            <span class="preflight-card-icon">🎛️</span>
+                            <h3 class="preflight-card-title">Flight Controller Board</h3>
+                        </div>
+                        <span class="preflight-status-badge badge-green">APM 2.8 VERIFIED</span>
+                    </div>
+                    <div class="preflight-detail-rows">
+                        <div class="preflight-row">
+                            <span class="preflight-label">Board Architecture</span>
+                            <span id="confirm-board-name" class="preflight-val highlight">APM 2.8 (ArduPilot Mega)</span>
+                        </div>
+                        <div class="preflight-row">
+                            <span class="preflight-label">Target Port</span>
+                            <span id="confirm-port-name" class="preflight-val">udp:127.0.0.1:14550</span>
+                        </div>
+                        <div class="preflight-row">
+                            <span class="preflight-label">Baud Rate</span>
+                            <span id="confirm-baud-rate" class="preflight-val">57600 Baud</span>
+                        </div>
+                        <div class="preflight-row">
+                            <span class="preflight-label">Protocol Standard</span>
+                            <span class="preflight-val">MAVLink v2.0 (ArduCopter / Quad)</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Grid 2: GPS & Navigation Readiness -->
+                <div class="preflight-info-card">
+                    <div class="preflight-card-head">
+                        <div class="preflight-card-title-wrap">
+                            <span class="preflight-card-icon">🛰️</span>
+                            <h3 class="preflight-card-title">GPS & Navigation Sensor</h3>
+                        </div>
+                        <span id="confirm-gps-badge" class="preflight-status-badge badge-green">3D FIX READY</span>
+                    </div>
+                    <div class="preflight-detail-rows">
+                        <div class="preflight-row">
+                            <span class="preflight-label">GPS Module</span>
+                            <span id="confirm-gps-status" class="preflight-val highlight">Connected (U-Blox NEO-M8N)</span>
+                        </div>
+                        <div class="preflight-row">
+                            <span class="preflight-label">Fix Type & Satellites</span>
+                            <span id="confirm-gps-sats" class="preflight-val">3D DGPS Fix • 14 Satellites</span>
+                        </div>
+                        <div class="preflight-row">
+                            <span class="preflight-label">HDOP Accuracy</span>
+                            <span id="confirm-gps-hdop" class="preflight-val">0.78 (Optimal Precision)</span>
+                        </div>
+                        <div class="preflight-row">
+                            <span class="preflight-label">Compass / IMU</span>
+                            <span class="preflight-val">6-Axis Calibration Active</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Grid 3: Recent Flight Telemetry Logs -->
+                <div class="preflight-info-card preflight-card-full">
+                    <div class="preflight-card-head">
+                        <div class="preflight-card-title-wrap">
+                            <span class="preflight-card-icon">📋</span>
+                            <h3 class="preflight-card-title">Latest Flight Telemetry Log</h3>
+                        </div>
+                        <span id="confirm-log-badge" class="preflight-status-badge badge-blue">LOG #LATEST</span>
+                    </div>
+                    <div class="preflight-logs-grid">
+                        <div class="preflight-log-stat">
+                            <span class="preflight-stat-label">Last Flight Time</span>
+                            <span id="confirm-last-flight-time" class="preflight-stat-val">12 mins ago</span>
+                        </div>
+                        <div class="preflight-log-stat">
+                            <span class="preflight-stat-label">Flight Duration</span>
+                            <span id="confirm-flight-duration" class="preflight-stat-val">14m 32s</span>
+                        </div>
+                        <div class="preflight-log-stat">
+                            <span class="preflight-stat-label">Max Altitude</span>
+                            <span id="confirm-max-alt" class="preflight-stat-val">64.5 m</span>
+                        </div>
+                        <div class="preflight-log-stat">
+                            <span class="preflight-stat-label">Total Distance</span>
+                            <span id="confirm-total-dist" class="preflight-stat-val">1.82 km</span>
+                        </div>
+                    </div>
+                    <div class="preflight-log-file-pill">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+                        <span id="confirm-log-filename">FLIGHT_LOG_APM28_20260826_1430.bin (3.4 MB • Telemetry Synced)</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Modal Action Footer -->
+            <div class="preflight-modal-footer">
+                <button id="btn-preflight-cancel" class="btn btn-secondary btn-sm">✕ Cancel</button>
+                <button id="btn-preflight-confirm" class="btn btn-primary btn-sm">
+                    <span>🚀 Confirm & Establish Telemetry Link →</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Scripts -->
+    <script src="/static/js/orb.js?v=18.4.0"></script>
+    <script src="/static/js/attitude_indicator.js?v=18.4.0"></script>
+    <script src="/static/js/telemetry_inspector.js?v=18.4.0"></script>
+    <script src="/static/js/map.js?v=18.4.0"></script>
+    <script src="/static/js/rag_copilot.js?v=18.4.0"></script>
+    <script src="/static/js/app.js?v=18.4.0"></script>
+</body>
+</html>
